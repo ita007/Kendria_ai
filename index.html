@@ -134,7 +134,44 @@ const status = document.getElementById("status");
 const send = document.getElementById("send");
 const form = document.getElementById("chatForm");
 
-const messages = [
+const STORAGE_KEY = "kendria_conversations";
+
+let conversations = JSON.parse(
+  localStorage.getItem(STORAGE_KEY) || "[]"
+);
+
+let activeConversationId = null;
+
+function saveConversations() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(conversations)
+  );
+}
+
+function newConversation() {
+  const conversation = {
+    id: Date.now().toString(),
+    title: "Nouvelle discussion",
+    messages: [
+      {
+        role: "system",
+        content: "Tu es KENDRIA AI, un assistant intelligent, utile et respectueux. Tu réponds principalement en français."
+      }
+    ]
+  };
+
+  conversations.unshift(conversation);
+  activeConversationId = conversation.id;
+  saveConversations();
+  return conversation;
+}
+
+function getActiveConversation() {
+  return conversations.find(
+    c => c.id === activeConversationId
+  );
+}
   {
     role: "system",
     content: "Tu es KENDRIA AI, un assistant intelligent, utile, précis et respectueux. Tu réponds principalement en français et tu expliques clairement."
