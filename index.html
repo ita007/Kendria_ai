@@ -221,10 +221,16 @@ if (!conversation) {
 
   afficher(question, "user");
 
-  messages.push({
-    role: "user",
-    content: question
-  });
+  conversation.messages.push({
+  role: "user",
+  content: question
+});
+
+if (conversation.title === "Nouvelle discussion") {
+  conversation.title = question.slice(0, 30);
+}
+
+saveConversations();
 
   input.value = "";
   send.disabled = true;
