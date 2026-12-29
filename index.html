@@ -239,7 +239,7 @@ saveConversations();
   const loading = afficher("Je prépare ta réponse...", "ai");
 
   try {
-    const result = await puter.ai.chat(messages);
+    const result = await puter.ai.chat(conversation.messages);
 
     const reponse = extraireReponse(result);
 
