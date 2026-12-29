@@ -139,6 +139,11 @@
       color: white; font-size: 14px; line-height: 1.6;
     }
     #prompt::placeholder { color: #7588a4; }
+    .composer-tools { display:flex; flex-wrap:wrap; gap:7px; margin: 2px 0 9px; }
+    .tool-btn { border:1px solid #304763; background:#14243a; color:#bcd2e9; border-radius:10px; padding:7px 10px; font-size:11px; }
+    .tool-btn.active { border-color:#66c9ff; background:#1b3b56; color:#fff; }
+    .tool-btn:hover { border-color:#66c9ff; }
+    .file-name { color:#9fc8e6; font-size:10px; padding:5px 2px; overflow-wrap:anywhere; }
     .composer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
     .hint { color: #7587a1; font-size: 10px; }
     .send {
@@ -227,9 +232,17 @@
 
       <div class="composer-wrap">
         <form class="composer" id="chatForm">
+          <div class="composer-tools" aria-label="Outils ASTRA">
+            <button class="tool-btn active" type="button" data-mode="chat">💬 Chat</button>
+            <button class="tool-btn" type="button" data-mode="image">🖼️ Photo</button>
+            <button class="tool-btn" type="button" data-mode="video">🎬 Vidéo</button>
+            <button class="tool-btn" type="button" id="attachBtn">＋ Joindre</button>
+            <input id="fileInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden>
+          </div>
+          <div class="file-name" id="fileName" hidden></div>
           <textarea id="prompt" rows="1" placeholder="Écris ton message à ASTRA..." autocomplete="off"></textarea>
           <div class="composer-foot">
-            <span class="hint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span>
+            <span class="hint" id="modeHint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span>
             <button class="send" id="sendBtn" type="submit" aria-label="Envoyer">↑</button>
           </div>
         </form>
@@ -250,6 +263,8 @@
     let activeConversationId = null;
     let busy = false;
     let toastTimer = null;
+    let currentMode = "chat";
+    let selectedFile = null;
 
     function showToast(message) {
       const toast = $("#toast");
@@ -387,6 +402,45 @@
       $("#sendBtn").disabled = value;
       $("#sendBtn").textContent = value ? "…" : "↑";
       promptEl.disabled = value;
+      document.querySelectorAll(".tool-btn").forEach(button => button.disabled = value);
+      $("#attachBtn").disabled = value;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+      const hints = {
+        chat: "Discussion normale · tu peux aussi joindre une image ou une vidéo",
+        image: "Décris l’image à créer, ou joins une image pour la faire analyser",
+        video: "Décris ta scène ou ton histoire pour créer une courte vidéo"
+      };
+      $("#modeHint").textContent = hints[mode];
+      promptEl.placeholder = mode === "video" ? "Décris la vidéo ou l’histoire à créer…" : mode === "image" ? "Décris l’image à créer ou pose une question sur ta photo…" : "Écris ton message à ASTRA...";
+    }
+
+    async function uploadForAI(file) {
+      if (!window.puter?.fs?.upload || !window.puter?.fs?.getReadURL) throw new Error("Le stockage Puter n’est pas disponible.");
+      const uploaded = await puter.fs.upload([file], "astra_uploads", { createMissingParents: true, dedupeName: true });
+      const item = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+      return await puter.fs.getReadURL(item.path, "1h");
+    }
+
+    function addMediaElement(element, label) {
+      const row = document.createElement("div");
+      row.className = "message assistant";
+      const avatar = document.createElement("div"); avatar.className = "avatar"; avatar.textContent = "✦";
+      const content = document.createElement("div"); content.className = "bubble";
+      const caption = document.createElement("div"); caption.textContent = label; caption.style.marginBottom = "8px"; caption.style.color = "#9fc8e6";
+      element.style.display = "block"; element.style.maxWidth = "100%"; element.style.maxHeight = "420px"; element.style.borderRadius = "14px";
+      content.append(caption, element); row.append(avatar, content); messagesEl.appendChild(row); scrollToBottom();
+    }
+
+    function friendlyError(error) {
+      const code = error?.code || "";
+      if (code === "insufficient_funds") return "Le compte Puter n’a pas assez de crédits pour cette génération.";
+      if (code === "upstream_timeout") return "La génération prend trop de temps. Réessaie avec une scène plus courte.";
+      if (error?.errorCode === "moderation_flagged") return "Cette demande a été refusée par le filtre de sécurité. Reformule la scène.";
+      return error?.message || "Une erreur est survenue. Vérifie ta connexion et réessaie.";
     }
 
     function resizeInput() {
@@ -408,64 +462,70 @@
 
     async function sendMessage(rawText) {
       const cleanText = String(rawText || "").trim();
-      if (!cleanText || busy) return;
-
-      if (!window.puter?.ai?.chat) {
-        showToast("Le service IA ne se charge pas. Vérifie ta connexion puis réessaie.");
-        return;
-      }
-
+      if ((!cleanText && !selectedFile) || busy) return;
+      if (!window.puter?.ai) { showToast("Le service IA ne se charge pas. Vérifie ta connexion."); return; }
       if (!getActiveConversation()) createConversation();
       const conversation = getActiveConversation();
-      conversation.messages.push({ role: "user", content: cleanText });
-
-      if (conversation.messages.length === 1) {
-        conversation.title = cleanText.length > 34 ? cleanText.slice(0, 34) + "…" : cleanText;
-      }
-
-      saveConversations();
-      renderHistory();
-      addMessage("user", cleanText);
-      promptEl.value = "";
-      resizeInput();
+      const file = selectedFile;
+      const mode = currentMode;
+      const visibleUserText = (cleanText || (file ? "Analyse ce fichier, s’il te plaît." : "")).trim() + (file ? `\n📎 ${file.name}` : "");
+      conversation.messages.push({ role: "user", content: visibleUserText });
+      if (conversation.messages.length === 1) conversation.title = (cleanText || file.name).slice(0, 34) + ((cleanText || file.name).length > 34 ? "…" : "");
+      saveConversations(); renderHistory(); addMessage("user", visibleUserText);
+      promptEl.value = ""; resizeInput(); selectedFile = null; $("#fileInput").value = ""; $("#fileName").hidden = true; $("#fileName").textContent = "";
       setBusy(true);
-
       const typingBubble = addTypingIndicator();
-      const systemMessage = {
-        role: "system",
-        content: "Tu es ASTRA, un assistant IA utile, précis, honnête et respectueux. Réponds principalement en français, mais adapte-toi à la langue de la personne. Explique clairement, structure tes réponses lorsque cela aide, distingue les faits des incertitudes et n’invente jamais une information que tu ne connais pas."
+      const finishText = (text) => {
+        typingBubble.classList.remove("typing"); typingBubble.removeAttribute("aria-label"); typingBubble.replaceChildren(); typingBubble.textContent = text;
+        conversation.messages.push({ role: "assistant", content: text }); saveConversations();
       };
-      const history = [
-        systemMessage,
-        ...conversation.messages.map((message) => ({
-          role: message.role,
-          content: message.content
-        }))
-      ];
-
       try {
-        const result = await puter.ai.chat(history);
-        const answer = extractAnswer(result).trim();
+        let answer = "";
+        if (mode === "image" && !file) {
+          if (!cleanText) throw new Error("Décris l’image que tu souhaites créer.");
+          const image = await puter.ai.txt2img(cleanText);
+          finishText("Voici l’image créée par ASTRA. Elle s’affiche ci-dessous.");
+          addMediaElement(image, "🖼️ Image générée");
+          return;
+        }
+        if (mode === "video" && !file) {
+          if (!cleanText) throw new Error("Décris la scène ou l’histoire de ta vidéo.");
+          const video = await puter.ai.txt2vid(cleanText, { seconds: 5, generate_audio: false, puter_output_path: `~/ASTRA/videos/${Date.now()}.mp4` });
+          finishText("🎬 Ta vidéo est prête ! Tu peux la regarder ci-dessous.");
+          addMediaElement(video, "🎬 Vidéo générée");
+          return;
+        }
 
-        typingBubble.classList.remove("typing");
-        typingBubble.removeAttribute("aria-label");
-        typingBubble.replaceChildren();
-        typingBubble.textContent = answer || "Je n’ai pas reçu de réponse exploitable. Essaie encore.";
-
-        conversation.messages.push({
-          role: "assistant",
-          content: answer || "Je n’ai pas reçu de réponse exploitable. Essaie encore."
-        });
-        saveConversations();
+        let mediaUrl = null;
+        if (file) {
+          const isImage = file.type.startsWith("image/");
+          const isVideo = file.type.startsWith("video/");
+          if (!isImage && !isVideo) throw new Error("Format non pris en charge. Choisis une image ou une vidéo.");
+          if (file.size > 30 * 1024 * 1024) throw new Error("Le fichier est trop volumineux. Choisis un fichier de moins de 30 Mo.");
+          mediaUrl = await uploadForAI(file);
+          if (mode === "video" && isImage) {
+            const video = await puter.ai.txt2vid(cleanText || "Anime cette image avec un mouvement naturel et cinématographique.", { input_reference: mediaUrl, seconds: 5, puter_output_path: `~/ASTRA/videos/${Date.now()}.mp4` });
+            finishText("🎬 J’ai animé ton image. Voici la vidéo !"); addMediaElement(video, "🎬 Vidéo créée à partir de ta photo"); return;
+          }
+          if (mode === "video" && isVideo) {
+            const video = await puter.ai.txt2vid(cleanText || "Améliore cette vidéo avec un rendu cinématographique.", { inputVideo: mediaUrl, model: "gemini-omni", seconds: 5, puter_output_path: `~/ASTRA/videos/${Date.now()}-edit.mp4` });
+            finishText("🎬 Voici la vidéo modifiée."); addMediaElement(video, "🎬 Vidéo modifiée"); return;
+          }
+          const question = cleanText || (isImage ? "Décris cette image avec précision." : "Décris ce qui se passe dans cette vidéo.");
+          const result = await puter.ai.chat(question, mediaUrl);
+          answer = extractAnswer(result).trim();
+        } else {
+          const systemMessage = { role: "system", content: "Tu es ASTRA, un assistant IA utile, précis, honnête et respectueux. Réponds principalement en français. Garde le contexte de cette conversation, aide à développer des histoires originales et transforme les idées créatives en descriptions visuelles claires. Distingue les faits des incertitudes et n’invente jamais une information." };
+          const history = [systemMessage, ...conversation.messages.map(message => ({ role: message.role, content: message.content }))];
+          const result = await puter.ai.chat(history);
+          answer = extractAnswer(result).trim();
+        }
+        finishText(answer || "Je n’ai pas reçu de réponse exploitable. Essaie encore.");
       } catch (error) {
-        typingBubble.classList.remove("typing");
-        typingBubble.replaceChildren();
-        typingBubble.textContent = "Une erreur est survenue pendant la réponse. Vérifie ta connexion puis réessaie.";
-        showToast("ASTRA n’a pas pu répondre cette fois.");
+        finishText("Je n’ai pas pu terminer cette demande : " + friendlyError(error));
+        showToast("ASTRA a rencontré un problème.");
       } finally {
-        setBusy(false);
-        promptEl.focus();
-        scrollToBottom();
+        setBusy(false); promptEl.focus(); scrollToBottom();
       }
     }
 
@@ -484,6 +544,15 @@
 
     $("#newChat").addEventListener("click", createConversation);
     $("#menuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+    document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+    $("#attachBtn").addEventListener("click", () => $("#fileInput").click());
+    $("#fileInput").addEventListener("change", event => {
+      selectedFile = event.target.files?.[0] || null;
+      const label = $("#fileName");
+      label.hidden = !selectedFile;
+      label.textContent = selectedFile ? `📎 ${selectedFile.name} · ${(selectedFile.size / 1024 / 1024).toFixed(1)} Mo` : "";
+      if (selectedFile && currentMode === "chat") setMode(selectedFile.type.startsWith("video/") ? "chat" : "chat");
+    });
 
     document.querySelectorAll(".suggestion").forEach((button) => {
       button.addEventListener("click", () => sendMessage(button.dataset.prompt));
