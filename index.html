@@ -1,277 +1,472 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<title>KENDRIA AI</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KENDRIA AI</title>
 
-<script src="https://js.puter.com/v2/"></script>
+  <script src="https://js.puter.com/v2/"></script>
 
-<style>
-* {
-  box-sizing: border-box;
-}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-  margin: 0;
-  padding: 20px;
-}
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
 
-header {
-  text-align: center;
-  padding: 15px;
-}
+    .sidebar {
+      width: 260px;
+      background: #0b1220;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #263449;
+    }
 
-h1 {
-  color: #38bdf8;
-  font-size: 30px;
-}
+    .brand {
+      color: #38bdf8;
+      font-size: 23px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
 
-header p {
-  color: #94a3b8;
-}
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      padding: 12px;
+      font-size: 14px;
+    }
 
-#chat {
-  background: #1e293b;
-  padding: 15px;
-  border-radius: 12px;
-  min-height: 350px;
-  max-height: 60vh;
-  overflow-y: auto;
-  margin-bottom: 15px;
-}
+    #newChat {
+      background: #38bdf8;
+      color: #071521;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
 
-.message {
-  padding: 12px;
-  border-radius: 10px;
-  margin: 12px 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-}
+    .history-title {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
 
-.user {
-  background: #075985;
-  text-align: right;
-}
+    #history {
+      overflow-y: auto;
+    }
 
-.ai {
-  background: #334155;
-}
+    .history-item {
+      width: 100%;
+      display: block;
+      text-align: left;
+      background: transparent;
+      color: #dbeafe;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
-form {
-  display: flex;
-  gap: 8px;
-}
+    .history-item.active,
+    .history-item:hover {
+      background: #1e293b;
+    }
 
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border-radius: 8px;
-  border: none;
-  background: white;
-  font-size: 15px;
-}
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
 
-button {
-  padding: 12px 16px;
-  background: #38bdf8;
-  border: none;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-}
+    header {
+      padding: 17px;
+      text-align: center;
+      border-bottom: 1px solid #263449;
+    }
 
-button:disabled {
-  opacity: 0.5;
-}
+    header h1 {
+      color: #38bdf8;
+      margin: 0;
+      font-size: 23px;
+    }
 
-#status {
-  color: #94a3b8;
-  text-align: center;
-  font-size: 13px;
-  margin: 12px;
-}
-</style>
+    header p {
+      color: #94a3b8;
+      margin: 7px 0 0;
+      font-size: 13px;
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 13px 15px;
+      border-radius: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #075985;
+    }
+
+    .ai {
+      align-self: flex-start;
+      background: #1e293b;
+    }
+
+    #chatForm {
+      display: flex;
+      gap: 10px;
+      padding: 15px;
+      border-top: 1px solid #263449;
+    }
+
+    #question {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    #send {
+      background: #38bdf8;
+      color: #071521;
+      font-weight: bold;
+      padding: 0 20px;
+    }
+
+    #send:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #status {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      padding-bottom: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .sidebar {
+        width: 115px;
+        padding: 10px;
+      }
+
+      .brand {
+        font-size: 16px;
+      }
+
+      .history-item {
+        font-size: 11px;
+        padding: 9px 5px;
+      }
+
+      .message {
+        max-width: 95%;
+      }
+
+      #chat {
+        padding: 12px;
+      }
+
+      #send {
+        padding: 0 12px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<header>
-  <h1>🤖 KENDRIA AI</h1>
-  <p>Ton assistant intelligent</p>
-</header>
+  <aside class="sidebar">
+    <div class="brand">KENDRIA AI</div>
 
-<div id="chat" aria-live="polite">
-  <div class="message ai">
-    Bienvenue sur KENDRIA AI !
-    Je suis prêt à répondre à tes questions.
-  </div>
-</div>
+    <button id="newChat">+ Nouvelle discussion</button>
 
-<div id="status">Assistant prêt</div>
+    <div class="history-title">Historique</div>
+    <div id="history"></div>
+  </aside>
 
-<form id="chatForm">
-  <input
-    id="question"
-    type="text"
-    placeholder="Écris ton message..."
-    autocomplete="off"
-    required
-  >
-  <button id="send" type="submit">Envoyer</button>
-</form>
+  <main class="main">
 
-<script>
-const chat = document.getElementById("chat");
-const input = document.getElementById("question");
-const status = document.getElementById("status");
-const send = document.getElementById("send");
-const form = document.getElementById("chatForm");
+    <header>
+      <h1>🤖 KENDRIA AI</h1>
+      <p>Ton assistant intelligent</p>
+    </header>
 
-const STORAGE_KEY = "kendria_conversations";
+    <div id="chat"></div>
 
-let conversations = JSON.parse(
-  localStorage.getItem(STORAGE_KEY) || "[]"
-);
+    <div id="status">KENDRIA est prêt</div>
 
-let activeConversationId = null;
+    <form id="chatForm">
+      <input
+        id="question"
+        type="text"
+        placeholder="Pose-moi une question..."
+        autocomplete="off"
+        required
+      >
+      <button id="send" type="submit">Envoyer</button>
+    </form>
 
-function saveConversations() {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(conversations)
-  );
-}
+  </main>
 
-function newConversation() {
-  const conversation = {
-    id: Date.now().toString(),
-    title: "Nouvelle discussion",
-    messages: [
-      {
-        role: "system",
-        content: "Tu es KENDRIA AI, un assistant intelligent, utile et respectueux. Tu réponds principalement en français."
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("question");
+    const status = document.getElementById("status");
+    const send = document.getElementById("send");
+    const form = document.getElementById("chatForm");
+    const historyList = document.getElementById("history");
+    const newChatButton = document.getElementById("newChat");
+
+    const STORAGE_KEY = "kendria_conversations";
+
+    const SYSTEM_PROMPT = {
+      role: "system",
+      content:
+        "Tu es KENDRIA AI, un assistant intelligent, utile, précis et respectueux. Tu réponds principalement en français et tu expliques clairement."
+    };
+
+    let conversations = [];
+
+    try {
+      conversations = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
+      );
+
+      if (!Array.isArray(conversations)) {
+        conversations = [];
       }
-    ]
-  };
+    } catch (error) {
+      conversations = [];
+    }
 
-  conversations.unshift(conversation);
-  activeConversationId = conversation.id;
-  saveConversations();
-  return conversation;
-}
+    let activeConversationId = null;
 
-function getActiveConversation() {
-  return conversations.find(
-    c => c.id === activeConversationId
-  );
-}
-  {
-    role: "system",
-    content: "Tu es KENDRIA AI, un assistant intelligent, utile, précis et respectueux. Tu réponds principalement en français et tu expliques clairement."
-  }
-];
+    function saveConversations() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(conversations)
+        );
+      } catch (error) {
+        status.textContent = "Impossible de sauvegarder l'historique.";
+      }
+    }
 
-function afficher(texte, type) {
-  const div = document.createElement("div");
-  div.className = "message " + type;
-  div.textContent = texte;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
-}
+    function getActiveConversation() {
+      return conversations.find(
+        c => c.id === activeConversationId
+      );
+    }
 
-function extraireReponse(result) {
-  if (typeof result === "string") return result;
+    function newConversation() {
+      const conversation = {
+        id: Date.now().toString() + Math.random().toString(36).slice(2),
+        title: "Nouvelle discussion",
+        messages: [SYSTEM_PROMPT]
+      };
 
-  const content =
-    result?.message?.content ??
-    result?.content ??
-    result?.text;
+      conversations.unshift(conversation);
+      activeConversationId = conversation.id;
 
-  if (typeof content === "string") return content;
+      saveConversations();
+      renderHistory();
+      renderChat();
 
-  if (Array.isArray(content)) {
-    return content
-      .map(part => part.text || "")
-      .filter(Boolean)
-      .join("\n");
-  }
+      return conversation;
+    }
 
-  return "Je n'ai pas pu lire cette réponse.";
-}
+    function afficher(texte, type) {
+      const div = document.createElement("div");
+      div.className = "message " + type;
+      div.textContent = texte;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+    function renderChat() {
+      chat.innerHTML = "";
 
-  const question = input.value.trim();
+      const conversation = getActiveConversation();
 
-  if (!question || send.disabled) return;
-  let conversation = getActiveConversation();
+      if (!conversation) return;
 
-if (!conversation) {
-  conversation = newConversation();
-}
+      const visibleMessages = conversation.messages.filter(
+        message => message.role !== "system"
+      );
 
-  afficher(question, "user");
+      if (visibleMessages.length === 0) {
+        afficher(
+          "Bienvenue ! Je suis KENDRIA AI. Pose-moi une question.",
+          "ai"
+        );
+      }
 
-  conversation.messages.push({
-  role: "user",
-  content: question
-});
+      visibleMessages.forEach(message => {
+        afficher(
+          message.content,
+          message.role === "user" ? "user" : "ai"
+        );
+      });
+    }
 
-if (conversation.title === "Nouvelle discussion") {
-  conversation.title = question.slice(0, 30);
-}
+    function renderHistory() {
+      historyList.innerHTML = "";
 
-saveConversations();
+      conversations.forEach(conversation => {
+        const button = document.createElement("button");
 
-  input.value = "";
-  send.disabled = true;
-  status.textContent = "KENDRIA réfléchit...";
+        button.className = "history-item";
+        button.textContent = conversation.title;
 
-  const loading = afficher("Je prépare ta réponse...", "ai");
+        if (conversation.id === activeConversationId) {
+          button.classList.add("active");
+        }
 
-  try {
-    const result = await puter.ai.chat(conversation.messages);
+        button.addEventListener("click", () => {
+          activeConversationId = conversation.id;
+          renderHistory();
+          renderChat();
+        });
 
-    const reponse = extraireReponse(result);
+        historyList.appendChild(button);
+      });
+    }
 
-    loading.textContent = reponse;
+    function extraireReponse(result) {
+      if (typeof result === "string") {
+        return result;
+      }
 
-   conversation.messages.push({
-  role: "assistant",
-  content: reponse
-});
+      const content =
+        result?.message?.content ??
+        result?.content ??
+        result?.text;
 
-saveConversations(); 
+      if (typeof content === "string") {
+        return content;
+      }
 
-    status.textContent = "KENDRIA est prêt";
+      if (Array.isArray(content)) {
+        return content
+          .map(part => part.text || "")
+          .filter(Boolean)
+          .join("\n");
+      }
 
-  } catch (error) {
-    loading.textContent =
-      "Une erreur est survenue. Vérifie ta connexion ou ton accès Puter et réessaie.";
+      return "Je n'ai pas pu lire cette réponse.";
+    }
 
-    conversation.messages.pop();
-saveConversations();
-    status.textContent = "Erreur de connexion";
+    newChatButton.addEventListener("click", () => {
+      newConversation();
+      status.textContent = "Nouvelle discussion";
+      input.focus();
+    });
 
-    console.error(error);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-  } finally {
-    send.disabled = false;
-    input.focus();
-    chat.scrollTop = chat.scrollHeight;
-  }
-});
-</script>
+      const question = input.value.trim();
+
+      if (!question || send.disabled) return;
+
+      let conversation = getActiveConversation();
+
+      if (!conversation) {
+        conversation = newConversation();
+      }
+
+      conversation.messages.push({
+        role: "user",
+        content: question
+      });
+
+      if (conversation.title === "Nouvelle discussion") {
+        conversation.title = question.slice(0, 30);
+      }
+
+      saveConversations();
+      renderHistory();
+      renderChat();
+
+      input.value = "";
+      send.disabled = true;
+      status.textContent = "KENDRIA réfléchit...";
+
+      const loading = afficher(
+        "Je prépare ta réponse...",
+        "ai"
+      );
+
+      try {
+        const result = await puter.ai.chat(
+          conversation.messages
+        );
+
+        const reponse = extraireReponse(result);
+
+        loading.textContent = reponse;
+
+        conversation.messages.push({
+          role: "assistant",
+          content: reponse
+        });
+
+        saveConversations();
+        status.textContent = "KENDRIA est prêt";
+
+      } catch (error) {
+        loading.textContent =
+          "Une erreur est survenue. Vérifie ta connexion et ton accès à Puter, puis réessaie.";
+
+        status.textContent = "Erreur de connexion";
+
+        console.error(error);
+
+      } finally {
+        send.disabled = false;
+        input.focus();
+        chat.scrollTop = chat.scrollHeight;
+      }
+    });
+
+    if (conversations.length > 0) {
+      activeConversationId = conversations[0].id;
+      renderHistory();
+      renderChat();
+    } else {
+      newConversation();
+    }
+  </script>
 
 </body>
 </html>
-
