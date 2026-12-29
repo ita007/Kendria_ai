@@ -439,6 +439,7 @@
       const code = error?.code || "";
       if (code === "insufficient_funds") return "Le compte Puter n’a pas assez de crédits pour cette génération.";
       if (code === "upstream_timeout") return "La génération prend trop de temps. Réessaie avec une scène plus courte.";
+      if (code === "access_denied" || code === "cannot_write_to_root") return "Puter a refusé l’emplacement d’enregistrement. Réessaie : ASTRA ne demande plus de dossier personnalisé.";
       if (error?.errorCode === "moderation_flagged") return "Cette demande a été refusée par le filtre de sécurité. Reformule la scène.";
       return error?.message || "Une erreur est survenue. Vérifie ta connexion et réessaie.";
     }
@@ -490,7 +491,7 @@
         }
         if (mode === "video" && !file) {
           if (!cleanText) throw new Error("Décris la scène ou l’histoire de ta vidéo.");
-          const video = await puter.ai.txt2vid(cleanText, { seconds: 5, generate_audio: false, puter_output_path: `~/ASTRA/videos/${Date.now()}.mp4` });
+          const video = await puter.ai.txt2vid(cleanText, { seconds: 5 });
           finishText("🎬 Ta vidéo est prête ! Tu peux la regarder ci-dessous.");
           addMediaElement(video, "🎬 Vidéo générée");
           return;
@@ -504,11 +505,11 @@
           if (file.size > 30 * 1024 * 1024) throw new Error("Le fichier est trop volumineux. Choisis un fichier de moins de 30 Mo.");
           mediaUrl = await uploadForAI(file);
           if (mode === "video" && isImage) {
-            const video = await puter.ai.txt2vid(cleanText || "Anime cette image avec un mouvement naturel et cinématographique.", { input_reference: mediaUrl, seconds: 5, puter_output_path: `~/ASTRA/videos/${Date.now()}.mp4` });
+            const video = await puter.ai.txt2vid(cleanText || "Anime cette image avec un mouvement naturel et cinématographique.", { input_reference: mediaUrl, seconds: 5 });
             finishText("🎬 J’ai animé ton image. Voici la vidéo !"); addMediaElement(video, "🎬 Vidéo créée à partir de ta photo"); return;
           }
           if (mode === "video" && isVideo) {
-            const video = await puter.ai.txt2vid(cleanText || "Améliore cette vidéo avec un rendu cinématographique.", { inputVideo: mediaUrl, model: "gemini-omni", seconds: 5, puter_output_path: `~/ASTRA/videos/${Date.now()}-edit.mp4` });
+            const video = await puter.ai.txt2vid(cleanText || "Améliore cette vidéo avec un rendu cinématographique.", { inputVideo: mediaUrl, model: "gemini-omni-1.1-flash" });
             finishText("🎬 Voici la vidéo modifiée."); addMediaElement(video, "🎬 Vidéo modifiée"); return;
           }
           const question = cleanText || (isImage ? "Décris cette image avec précision." : "Décris ce qui se passe dans cette vidéo.");
