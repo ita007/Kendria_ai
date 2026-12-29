@@ -245,10 +245,12 @@ saveConversations();
 
     loading.textContent = reponse;
 
-    messages.push({
-      role: "assistant",
-      content: reponse
-    });
+   conversation.messages.push({
+  role: "assistant",
+  content: reponse
+});
+
+saveConversations(); 
 
     status.textContent = "KENDRIA est prêt";
 
