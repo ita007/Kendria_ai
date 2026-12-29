@@ -3,651 +3,299 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#101010">
   <meta name="description" content="ASTRA — assistant IA">
   <title>ASTRA</title>
   <script src="https://js.puter.com/v2/"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0b1020;
-      --panel: #111a2d;
-      --panel-soft: #172239;
-      --line: #263550;
-      --text: #edf4ff;
-      --muted: #91a2bd;
-      --accent: #61c8ff;
-      --accent-2: #8b83ff;
-      --user: #19334a;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; }
-    body {
-      background: radial-gradient(ellipse at 60% -20%, #172b49 0%, var(--bg) 48%);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      overflow: hidden;
-    }
-    button, textarea { font: inherit; }
-    button { cursor: pointer; }
-    .app { display: flex; height: 100dvh; width: 100%; }
-    .sidebar {
-      width: 276px; flex: 0 0 276px; display: flex; flex-direction: column;
-      padding: 20px 14px; background: rgba(9, 15, 29, .94);
-      border-right: 1px solid var(--line); z-index: 5;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 22px; }
-    .brand-mark {
-      width: 42px; height: 42px; border-radius: 15px; display: grid; place-items: center;
-      color: #071321; font-size: 24px; font-weight: 900;
-      background: linear-gradient(145deg, #9be3ff, #5c9dff 55%, #8c83ff);
-      box-shadow: 0 8px 28px #4ebeff35;
-    }
-    .brand-name { font-size: 17px; font-weight: 850; letter-spacing: 2.5px; }
-    .new-chat {
-      width: 100%; padding: 12px 14px; border-radius: 13px; text-align: left;
-      color: var(--text); border: 1px solid #34506d;
-      background: linear-gradient(120deg, #182b43, #172039);
-      transition: .2s ease;
-    }
-    .new-chat:hover { border-color: var(--accent); background: #1b304b; }
-    .section-label {
-      margin: 25px 8px 10px; color: #7186a5; font-size: 10px;
-      font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase;
-    }
-    .history { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
-    .history-item {
-      width: 100%; padding: 10px 11px; border: 1px solid transparent;
-      border-radius: 10px; background: transparent; color: #aebed4;
-      text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      font-size: 13px;
-    }
-    .history-item:hover { background: #14223a; color: white; }
-    .history-item.active { background: #172943; border-color: #294765; color: white; }
-    .side-bottom { margin-top: auto; padding: 14px 8px 4px; border-top: 1px solid var(--line); }
-    .powered { color: #72839d; font-size: 11px; line-height: 1.6; }
-    .powered a { color: #79cfff; text-decoration: none; }
-    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
-    .topbar {
-      height: 68px; flex: 0 0 68px; display: flex; align-items: center;
-      padding: 0 26px; border-bottom: 1px solid var(--line);
-      background: rgba(10, 17, 31, .72); backdrop-filter: blur(16px);
-    }
-    .top-left { display: flex; align-items: center; gap: 13px; }
-    .mobile-menu {
-      display: none; border: 0; background: transparent; color: var(--text);
-      font-size: 22px; padding: 5px;
-    }
-    .top-title { font-size: 14px; font-weight: 750; letter-spacing: .2px; }
-    .status { display: flex; align-items: center; gap: 7px; margin-top: 4px; color: var(--muted); font-size: 11px; }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #55e3a0; box-shadow: 0 0 10px #55e3a077; }
-    .chat-scroll { flex: 1; overflow-y: auto; padding: 32px 22px 22px; scroll-behavior: smooth; }
-    .chat-inner { width: 100%; max-width: 850px; margin: 0 auto; }
-    .welcome { text-align: center; padding: min(10vh, 90px) 10px 25px; }
-    .astra-orb {
-      width: 72px; height: 72px; margin: 0 auto 23px; border-radius: 25px;
-      display: grid; place-items: center; font-size: 32px; color: white;
-      background: radial-gradient(circle at 30% 20%, #d4f4ff, #5bb8f5 42%, #6867e8 78%);
-      box-shadow: 0 0 55px #55baff35, inset 0 1px 10px #ffffff55;
-    }
-    .welcome h1 { margin: 0; font-size: clamp(34px, 5vw, 48px); letter-spacing: 4px; font-weight: 850; }
-    .welcome p { max-width: 450px; margin: 13px auto 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
-    .suggestions {
-      max-width: 650px; margin: 34px auto 0; display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px;
-    }
-    .suggestion {
-      padding: 14px 15px; border: 1px solid var(--line); border-radius: 14px;
-      background: rgba(18, 29, 49, .8); color: #b8c8df; text-align: left;
-      font-size: 12px; line-height: 1.5; transition: .2s ease;
-    }
-    .suggestion strong { display: block; margin-bottom: 4px; color: #eff7ff; font-size: 13px; }
-    .suggestion:hover { border-color: #4b9dc8; background: #172a44; transform: translateY(-1px); }
-    .messages { display: flex; flex-direction: column; gap: 24px; padding-bottom: 25px; }
-    .message { display: flex; align-items: flex-start; gap: 12px; animation: appear .2s ease; }
-    .message.user { flex-direction: row-reverse; }
-    .avatar {
-      flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center;
-      border-radius: 12px; color: #061522; font-weight: 900;
-      background: linear-gradient(145deg, #a5eaff, #5b9cff);
-    }
-    .message.user .avatar { color: #c6efff; background: #1c4056; }
-    .bubble {
-      max-width: min(740px, calc(100% - 48px)); white-space: pre-wrap;
-      overflow-wrap: anywhere; font-size: 14px; line-height: 1.75;
-    }
-    .message.user .bubble {
-      padding: 11px 15px; border: 1px solid #2e526c;
-      border-radius: 16px 5px 16px 16px; background: var(--user);
-    }
-    .message.assistant .bubble { padding: 2px 0; color: #e3edfa; }
-    .typing { display: inline-flex; gap: 5px; align-items: center; padding: 10px 0 !important; }
-    .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite ease-in-out; }
-    .typing span:nth-child(2) { animation-delay: .15s; }
-    .typing span:nth-child(3) { animation-delay: .3s; }
-    .composer-wrap { padding: 12px 22px 18px; background: linear-gradient(transparent, var(--bg) 24%); }
-    .composer {
-      max-width: 850px; margin: 0 auto; padding: 12px 13px 10px;
-      border: 1px solid #30425e; border-radius: 18px;
-      background: rgba(17, 27, 45, .96); box-shadow: 0 16px 50px #0005;
-      transition: border-color .2s, box-shadow .2s;
-    }
-    .composer:focus-within { border-color: #5baedc; box-shadow: 0 0 0 3px #5baedc1b, 0 16px 50px #0005; }
-    #prompt {
-      display: block; width: 100%; min-height: 30px; max-height: 170px; resize: none;
-      padding: 3px 4px; outline: 0; border: 0; background: transparent;
-      color: white; font-size: 14px; line-height: 1.6;
-    }
-    #prompt::placeholder { color: #7588a4; }
-    .composer-tools { display:flex; flex-wrap:wrap; gap:7px; margin: 2px 0 9px; }
-    .tool-btn { border:1px solid #304763; background:#14243a; color:#bcd2e9; border-radius:10px; padding:7px 10px; font-size:11px; }
-    .tool-btn.active { border-color:#66c9ff; background:#1b3b56; color:#fff; }
-    .tool-btn:hover { border-color:#66c9ff; }
-    .file-name { color:#9fc8e6; font-size:10px; padding:5px 2px; overflow-wrap:anywhere; }
-    .composer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
-    .hint { color: #7587a1; font-size: 10px; }
-    .send {
-      width: 38px; height: 38px; flex: 0 0 38px; border: 0; border-radius: 12px;
-      color: #071523; font-size: 21px; font-weight: 900;
-      background: linear-gradient(140deg, #9be8ff, #5daeff 65%, #8a83ff);
-      box-shadow: 0 5px 18px #54b9f533;
-    }
-    .send:disabled { opacity: .45; cursor: not-allowed; }
-    .disclaimer { max-width: 850px; margin: 9px auto 0; text-align: center; color: #667995; font-size: 10px; }
-    .toast {
-      display: none; position: absolute; z-index: 8; top: 78px; left: 50%;
-      transform: translateX(-50%); max-width: calc(100% - 30px);
-      padding: 10px 14px; border: 1px solid #3d6682; border-radius: 11px;
-      background: #142a40; color: #e8f5ff; font-size: 12px;
-    }
-    @keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes pulse { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
-    @media (max-width: 700px) {
-      .sidebar {
-        position: fixed; inset: 0 auto 0 0; height: 100dvh; width: 280px;
-        transform: translateX(-105%); transition: transform .22s ease;
-        box-shadow: 20px 0 55px #0009;
-      }
-      .sidebar.open { transform: translateX(0); }
-      .mobile-menu { display: block; }
-      .topbar { height: 62px; flex-basis: 62px; padding: 0 13px; }
-      .chat-scroll { padding: 18px 14px; }
-      .welcome { padding-top: 8vh; }
-      .welcome p { font-size: 13px; }
-      .suggestions { grid-template-columns: 1fr; margin-top: 25px; }
-      .composer-wrap { padding: 10px 12px 14px; }
-      .bubble { font-size: 13px; }
-      .astra-orb { width: 62px; height: 62px; }
-      .hint { max-width: 240px; line-height: 1.4; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-    }
+    :root{color-scheme:dark;--bg:#090909;--panel:#141414;--panel2:#1c1c1c;--line:#303030;--text:#f5f5f5;--muted:#a0a0a0;--user:#292929}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%}
+    body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+    button,textarea{font:inherit}button{cursor:pointer}
+    .app{display:flex;width:100%;height:100dvh}
+    .sidebar{width:270px;flex:0 0 270px;display:flex;flex-direction:column;padding:18px 13px;background:#101010;border-right:1px solid var(--line);z-index:5}
+    .brand{display:flex;align-items:center;gap:11px;padding:5px 8px 22px}.brand-mark{width:40px;height:40px;border:1px solid #777;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:800}.brand-name{font-size:17px;font-weight:850;letter-spacing:3px}
+    .new-chat{width:100%;padding:12px 13px;border:1px solid #555;border-radius:12px;background:#202020;color:white;text-align:left}.new-chat:hover,.tool-btn:hover{background:#303030}
+    .section-label{margin:24px 8px 10px;color:#888;font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+    .history{display:flex;flex-direction:column;gap:5px;overflow-y:auto}.history-item{width:100%;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#bbb;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.history-item:hover{background:#222;color:white}.history-item.active{background:#292929;border-color:#444;color:white}
+    .side-bottom{margin-top:auto;padding:13px 8px 4px;border-top:1px solid var(--line)}.powered{color:#888;font-size:11px}.powered a{color:#ddd}
+    .main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+    .topbar{height:64px;flex:0 0 64px;display:flex;align-items:center;padding:0 23px;border-bottom:1px solid var(--line);background:#101010}
+    .top-left{display:flex;align-items:center;gap:12px}.mobile-menu{display:none;border:0;background:transparent;color:white;font-size:22px}.top-title{font-size:14px;font-weight:750}.status{display:flex;align-items:center;gap:7px;margin-top:4px;color:#999;font-size:11px}.status-dot{width:7px;height:7px;border-radius:50%;background:#aaa}
+    .chat-scroll{flex:1;overflow-y:auto;padding:28px 20px 20px;scroll-behavior:smooth}.chat-inner{width:100%;max-width:850px;margin:0 auto}
+    .welcome{text-align:center;padding:min(10vh,85px) 10px 25px}.orb{width:68px;height:68px;margin:0 auto 20px;border:1px solid #777;border-radius:23px;display:grid;place-items:center;font-size:31px}.welcome h1{margin:0;font-size:clamp(34px,5vw,46px);letter-spacing:5px}.welcome p{max-width:460px;margin:12px auto 0;color:var(--muted);font-size:14px;line-height:1.7}
+    .suggestions{max-width:650px;margin:30px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.suggestion{padding:14px;border:1px solid #333;border-radius:13px;background:#151515;color:#bbb;text-align:left;font-size:12px;line-height:1.5}.suggestion strong{display:block;margin-bottom:4px;color:white;font-size:13px}.suggestion:hover{background:#242424;border-color:#666}
+    .messages{display:flex;flex-direction:column;gap:23px;padding-bottom:24px}.message{display:flex;align-items:flex-start;gap:11px}.message.user{flex-direction:row-reverse}.avatar{flex:0 0 33px;width:33px;height:33px;display:grid;place-items:center;border:1px solid #555;border-radius:11px;font-weight:800}.bubble{max-width:min(740px,calc(100% - 46px));white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75}.message.user .bubble{padding:10px 14px;border:1px solid #444;border-radius:15px 5px 15px 15px;background:var(--user)}.message.assistant .bubble{padding:2px 0;color:#e6e6e6}.message-image{display:block;max-width:min(320px,100%);max-height:260px;margin-top:9px;border:1px solid #444;border-radius:12px;object-fit:contain}.typing{display:inline-flex;gap:5px;padding:10px 0}.typing span{width:6px;height:6px;border-radius:50%;background:#ddd;animation:pulse 1s infinite}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+    .composer-wrap{padding:11px 20px 15px;background:linear-gradient(transparent,#090909 22%)}.composer{max-width:850px;margin:0 auto;padding:11px 12px 9px;border:1px solid #444;border-radius:17px;background:#151515}.composer:focus-within{border-color:#888}
+    #prompt{display:block;width:100%;min-height:32px;max-height:160px;resize:none;padding:4px;outline:0;border:0;background:transparent;color:white;font-size:14px;line-height:1.6}#prompt::placeholder{color:#777}
+    .composer-tools{display:flex;flex-wrap:wrap;gap:7px;margin:1px 0 8px}.tool-btn{padding:7px 10px;border:1px solid #3c3c3c;border-radius:9px;background:#202020;color:#ccc;font-size:11px}.tool-btn.active{background:#eee;color:#111;border-color:#eee}.file-name{padding:5px 2px;color:#ccc;font-size:11px;overflow-wrap:anywhere}.composer-foot{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-top:7px}.hint{color:#888;font-size:10px}.send{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:11px;background:#eee;color:#111;font-size:22px;font-weight:900}.send:disabled{opacity:.4;cursor:not-allowed}.disclaimer{max-width:850px;margin:8px auto 0;text-align:center;color:#777;font-size:10px}
+    .toast{display:none;position:absolute;z-index:8;top:74px;left:50%;transform:translateX(-50%);max-width:calc(100% - 25px);padding:10px 13px;border:1px solid #555;border-radius:10px;background:#222;color:white;font-size:12px}
+    @keyframes pulse{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+    @media(max-width:700px){.sidebar{position:fixed;inset:0 auto 0 0;height:100dvh;width:280px;transform:translateX(-105%);transition:transform .2s;box-shadow:20px 0 55px #0009}.sidebar.open{transform:translateX(0)}.mobile-menu{display:block}.topbar{height:60px;flex-basis:60px;padding:0 12px}.chat-scroll{padding:16px 13px}.welcome{padding-top:7vh}.welcome p{font-size:13px}.suggestions{grid-template-columns:1fr;margin-top:23px}.composer-wrap{padding:9px 11px 13px}.bubble{font-size:13px}.orb{width:60px;height:60px}.hint{max-width:230px;line-height:1.4}}
+    @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
   </style>
 </head>
 <body>
-  <div class="app">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-mark">✦</div>
-        <div class="brand-name">ASTRA</div>
-      </div>
-      <button class="new-chat" id="newChat" type="button">＋ &nbsp; Nouvelle conversation</button>
-      <div class="section-label">Historique</div>
-      <div class="history" id="history"></div>
-      <div class="side-bottom">
-        <div class="powered">Propulsé par <a href="https://puter.com" target="_blank" rel="noopener noreferrer">Puter</a>.</div>
-      </div>
-    </aside>
-
-    <main class="main">
-      <header class="topbar">
-        <div class="top-left">
-          <button class="mobile-menu" id="menuBtn" type="button" aria-label="Ouvrir le menu">☰</button>
-          <div>
-            <div class="top-title">ASTRA</div>
-            <div class="status"><span class="status-dot"></span> Prêt à discuter</div>
-          </div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">✦</div><div class="brand-name">ASTRA</div></div>
+    <button class="new-chat" id="newChat" type="button">＋ &nbsp; Nouvelle conversation</button>
+    <div class="section-label">Historique</div><div class="history" id="history"></div>
+    <div class="side-bottom"><div class="powered">Propulsé par <a href="https://puter.com" target="_blank" rel="noopener noreferrer">Puter</a>.</div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="top-left"><button class="mobile-menu" id="menuBtn" type="button" aria-label="Ouvrir le menu">☰</button><div><div class="top-title">ASTRA</div><div class="status"><span class="status-dot"></span> Prêt à discuter</div></div></div></header>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <section class="chat-scroll" id="chatScroll"><div class="chat-inner">
+      <div class="welcome" id="welcome"><div class="orb">✦</div><h1>ASTRA</h1><p>Que souhaites-tu explorer aujourd’hui ?</p>
+        <div class="suggestions">
+          <button class="suggestion" type="button" data-prompt="Explique-moi un sujet difficile avec des mots simples."><strong>📚 Apprendre</strong>Comprendre un nouveau sujet.</button>
+          <button class="suggestion" type="button" data-prompt="Aide-moi à trouver une idée de projet numérique originale."><strong>💡 Imaginer</strong>Trouver une idée de projet.</button>
+          <button class="suggestion" type="button" data-prompt="Aide-moi à écrire une histoire captivante."><strong>✍️ Créer</strong>Construire une histoire.</button>
+          <button class="suggestion" type="button" data-prompt="Apprends-moi les bases du développement web étape par étape."><strong>💻 Programmer</strong>Apprendre à coder progressivement.</button>
         </div>
-      </header>
-
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-      <section class="chat-scroll" id="chatScroll">
-        <div class="chat-inner">
-          <div class="welcome" id="welcome">
-            <div class="astra-orb">✦</div>
-            <h1>ASTRA</h1>
-            <p>Que souhaites-tu explorer aujourd’hui ?</p>
-            <div class="suggestions">
-              <button class="suggestion" type="button" data-prompt="Explique-moi un sujet difficile avec des mots simples."><strong>📚 Apprendre</strong>Comprendre un nouveau sujet.</button>
-              <button class="suggestion" type="button" data-prompt="Aide-moi à trouver une idée de projet numérique originale."><strong>💡 Imaginer</strong>Trouver une idée de projet.</button>
-              <button class="suggestion" type="button" data-prompt="Aide-moi à écrire une histoire captivante."><strong>✍️ Créer</strong>Construire une histoire.</button>
-              <button class="suggestion" type="button" data-prompt="Apprends-moi les bases du développement web étape par étape."><strong>💻 Programmer</strong>Apprendre à coder progressivement.</button>
-            </div>
-          </div>
-          <div class="messages" id="messages"></div>
-        </div>
-      </section>
-
-      <div class="composer-wrap">
-        <form class="composer" id="chatForm">
-          <div class="composer-tools" aria-label="Outils ASTRA">
-            <button class="tool-btn active" type="button" data-mode="chat">💬 Chat</button>
-            <button class="tool-btn" type="button" data-mode="image">🖼️ Photo</button>
-            <button class="tool-btn" type="button" data-mode="video">🎬 Vidéo</button>
-            <button class="tool-btn" type="button" id="attachBtn">＋ Joindre</button>
-            <input id="fileInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden>
-          </div>
-          <div class="file-name" id="fileName" hidden></div>
-          <textarea id="prompt" rows="1" placeholder="Écris ton message à ASTRA..." autocomplete="off"></textarea>
-          <div class="composer-foot">
-            <span class="hint" id="modeHint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span>
-            <button class="send" id="sendBtn" type="submit" aria-label="Envoyer">↑</button>
-          </div>
-        </form>
-        <div class="disclaimer">Les réponses de l’IA peuvent contenir des erreurs. Vérifie les informations importantes.</div>
+      </div><div class="messages" id="messages"></div>
+    </div></section>
+    <div class="composer-wrap"><form class="composer" id="chatForm">
+      <div class="composer-tools" aria-label="Outils ASTRA">
+        <button class="tool-btn active" type="button" data-mode="chat">💬 Chat</button>
+        <button class="tool-btn" type="button" data-mode="photo">🖼️ Analyser une photo</button>
+        <button class="tool-btn" type="button" id="attachBtn">＋ Joindre un fichier</button>
+        <button class="tool-btn" type="button" id="voiceBtn">🎙️ Dicter</button>
+        <button class="tool-btn" type="button" id="speakBtn">🔊 Lire la réponse</button>
+        <input id="fileInput" type="file" accept="image/*,.pdf,.docx,.txt" hidden>
       </div>
-    </main>
-  </div>
+      <div class="file-name" id="fileName" hidden></div>
+      <textarea id="prompt" rows="1" placeholder="Écris ton message à ASTRA..." autocomplete="off"></textarea>
+      <div class="composer-foot"><span class="hint" id="modeHint">Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span><button class="send" id="sendBtn" type="submit" aria-label="Envoyer">↑</button></div>
+    </form><div class="disclaimer">Les réponses de l’IA peuvent contenir des erreurs. Vérifie les informations importantes.</div></div>
+  </main>
+</div>
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const STORAGE_KEY = "kendria_conversations";
+  const ACTIVE_KEY = "kendria_active_conversation_id";
+  const DB_NAME = "astra_media_db";
+  const STORE_NAME = "generated_media";
+  const messagesEl = $("#messages"), welcomeEl = $("#welcome"), promptEl = $("#prompt");
+  let conversations = [], activeConversationId = null, busy = false, currentMode = "chat", selectedFile = null, toastTimer = null, lastAssistantText = "";
 
-  <script>
-    const $ = (selector) => document.querySelector(selector);
-    const STORAGE_KEY = "kendria_conversations";
-    const ACTIVE_KEY = "kendria_active_conversation_id";
-    const messagesEl = $("#messages");
-    const welcomeEl = $("#welcome");
-    const promptEl = $("#prompt");
-
-    let conversations = [];
-    let activeConversationId = null;
-    let busy = false;
-    let toastTimer = null;
-    let currentMode = "chat";
-    let selectedFile = null;
-
-    function showToast(message) {
-      const toast = $("#toast");
-      toast.textContent = message;
-      toast.style.display = "block";
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3600);
+  function toast(message) {
+    const el = $("#toast"); el.textContent = message; el.style.display = "block";
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = "none", 3800);
+  }
+  function activeConversation() { return conversations.find(c => c.id === activeConversationId) || null; }
+  function saveConversations() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations)); localStorage.setItem(ACTIVE_KEY, activeConversationId || ""); }
+    catch (e) { toast("Stockage presque plein : impossible de sauvegarder l’historique."); }
+  }
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("Stockage des fichiers indisponible"));
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME); };
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+  }
+  async function saveBlob(id, blob) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite"); tx.objectStore(STORE_NAME).put(blob, id);
+      tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+  async function getBlob(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly"), req = tx.objectStore(STORE_NAME).get(id);
+      req.onsuccess = () => { db.close(); resolve(req.result || null); }; req.onerror = () => { db.close(); reject(req.error); };
+    });
+  }
+  function loadConversations() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const list = Array.isArray(raw) ? raw : (Array.isArray(raw.conversations) ? raw.conversations : []);
+      conversations = list.filter(c => c && c.id && Array.isArray(c.messages)).map(c => ({
+        id: String(c.id), title: String(c.title || "Nouvelle conversation"),
+        messages: c.messages.filter(m => m && ["user","assistant"].includes(m.role)).map(m => ({
+          role:m.role, content:String(m.content ?? ""),
+          ...(m.mediaId ? {mediaId:String(m.mediaId)} : {}),
+          ...(m.mediaType ? {mediaType:String(m.mediaType)} : {}),
+          ...(m.mediaLabel ? {mediaLabel:String(m.mediaLabel)} : {})
+        }))
+      }));
+    } catch(e) { conversations = []; toast("L’ancien historique n’a pas pu être lu."); }
+    const saved = localStorage.getItem(ACTIVE_KEY);
+    activeConversationId = conversations.some(c => c.id === saved) ? saved : (conversations[0]?.id || null);
+    renderHistory();
+  }
+  function createConversation() {
+    const c = {id:(crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), title:"Nouvelle conversation", messages:[]};
+    conversations.unshift(c); activeConversationId = c.id; saveConversations(); renderChat(); renderHistory();
+    $("#sidebar").classList.remove("open"); promptEl.focus();
+  }
+  function renderHistory() {
+    const el = $("#history"); el.replaceChildren();
+    conversations.forEach(c => {
+      const b = document.createElement("button"); b.type="button"; b.className="history-item"+(c.id===activeConversationId?" active":"");
+      b.textContent="◦  "+c.title; b.title=c.title;
+      b.addEventListener("click",()=>{activeConversationId=c.id;saveConversations();renderChat();renderHistory();$("#sidebar").classList.remove("open");});
+      el.appendChild(b);
+    });
+  }
+  function scrollBottom(){ $("#chatScroll").scrollTop=$("#chatScroll").scrollHeight; }
+  function addMessage(role, content, shouldScroll=true) {
+    welcomeEl.style.display="none";
+    const row=document.createElement("div");row.className="message "+role;
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"M":"✦";
+    const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=content;
+    row.append(avatar,bubble);messagesEl.appendChild(row);if(shouldScroll)scrollBottom();return bubble;
+  }
+  async function renderSavedMedia(message) {
+    try {
+      const blob=await getBlob(message.mediaId);if(!blob)return;
+      const row=document.createElement("div");row.className="message "+message.role;
+      const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=message.role==="user"?"M":"✦";
+      const bubble=document.createElement("div");bubble.className="bubble";
+      if(message.mediaType && message.mediaType.startsWith("image/")) {
+        const img=document.createElement("img");img.className="message-image";img.alt=message.mediaLabel||"Image jointe";img.src=URL.createObjectURL(blob);bubble.appendChild(img);
+      } else { bubble.textContent="📎 "+(message.mediaLabel||"Fichier joint"); }
+      row.append(avatar,bubble);messagesEl.appendChild(row);scrollBottom();
+    } catch(e) { console.warn("Fichier non restauré",e); }
+  }
+  function renderChat() {
+    messagesEl.replaceChildren();const c=activeConversation();
+    welcomeEl.style.display=c&&c.messages.length?"none":"block";if(!c)return;
+    c.messages.forEach(m=>{addMessage(m.role,m.content,false);if(m.mediaId)renderSavedMedia(m);});scrollBottom();
+  }
+  function setMode(mode) {
+    currentMode=mode;
+    document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+    $("#modeHint").textContent=mode==="photo"?"Ajoute une image et pose ta question.":"Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne";
+    $("#fileInput").accept=mode==="photo"?"image/*":"image/*,.pdf,.docx,.txt";
+  }
+  function resizeInput(){promptEl.style.height="auto";promptEl.style.height=Math.min(promptEl.scrollHeight,160)+"px";}
+  function setBusy(value){busy=value;$("#sendBtn").disabled=value;$("#sendBtn").textContent=value?"…":"↑";}
+  function typingIndicator(){
+    const row=document.createElement("div");row.className="message assistant";row.id="typing";
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="✦";
+    const bubble=document.createElement("div");bubble.className="bubble typing";bubble.innerHTML="<span></span><span></span><span></span>";
+    row.append(avatar,bubble);messagesEl.appendChild(row);scrollBottom();
+  }
+  function removeTyping(){const el=$("#typing");if(el)el.remove();}
+  function extractText(result) {
+    if(typeof result==="string")return result;
+    if(result?.message?.content) {
+      const c=result.message.content;
+      if(typeof c==="string")return c;
+      if(Array.isArray(c))return c.map(x=>x.text||"").join("\n");
     }
-
-    function getActiveConversation() {
-      return conversations.find((conversation) => conversation.id === activeConversationId) || null;
+    if(result?.text)return result.text;
+    return "Je n’ai pas réussi à lire la réponse du modèle. Réessaie.";
+  }
+  async function readDocument(file) {
+    const name=file.name.toLowerCase();
+    if(name.endsWith(".txt"))return await file.text();
+    if(name.endsWith(".docx")) {
+      if(!window.mammoth)throw new Error("Le lecteur DOCX n’a pas pu se charger.");
+      const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return result.value;
     }
-
-    function saveConversations() {
+    if(name.endsWith(".pdf")) {
+      if(!window.pdfjsLib)throw new Error("Le lecteur PDF n’a pas pu se charger.");
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let text="";
+      for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i),content=await page.getTextContent();text+=content.items.map(x=>x.str).join(" ")+"\n";}
+      return text;
+    }
+    return null;
+  }
+  async function sendMessage(overrideText) {
+    if(busy)return;
+    const text=(typeof overrideText==="string"?overrideText:promptEl.value).trim();
+    const file=selectedFile;
+    if(!text&&!file)return;
+    if(!activeConversationId)createConversation();
+    const c=activeConversation();if(!c)return;
+    let mediaId=null, mediaType=null, mediaLabel=null, documentText="";
+    if(file) {
+      mediaId="media_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);mediaType=file.type||"application/octet-stream";mediaLabel=file.name;
       try {
-        // On conserve la clé et le format de stockage déjà utilisés par le site.
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
-        localStorage.setItem(ACTIVE_KEY, activeConversationId || "");
-      } catch (error) {
-        showToast("Impossible de sauvegarder l’historique sur cet appareil.");
-      }
-    }
-
-    // Les fichiers image sont conservés dans IndexedDB (pas dans localStorage),
-    // afin de ne pas dépasser la limite de stockage de l’historique.
-    const MEDIA_DB_NAME = "astra_media_db";
-    const MEDIA_STORE_NAME = "generated_media";
-    function openMediaDB() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error("IndexedDB indisponible"));
-        const request = indexedDB.open(MEDIA_DB_NAME, 1);
-        request.onupgradeneeded = () => {
-          const db = request.result;
-          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) db.createObjectStore(MEDIA_STORE_NAME);
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    }
-    async function saveMediaBlob(id, blob) {
-      const db = await openMediaDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
-        tx.objectStore(MEDIA_STORE_NAME).put(blob, id);
-        tx.oncomplete = () => { db.close(); resolve(); };
-        tx.onerror = () => { db.close(); reject(tx.error); };
-      });
-    }
-    async function getMediaBlob(id) {
-      const db = await openMediaDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(MEDIA_STORE_NAME, "readonly");
-        const request = tx.objectStore(MEDIA_STORE_NAME).get(id);
-        request.onsuccess = () => { const value = request.result || null; db.close(); resolve(value); };
-        request.onerror = () => { db.close(); reject(request.error); };
-      });
-    }
-
-    function loadConversations() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        // Accepte aussi un éventuel ancien format enveloppé dans un objet.
-        conversations = Array.isArray(saved)
-          ? saved
-          : (Array.isArray(saved.conversations) ? saved.conversations : []);
-
-        conversations = conversations
-          .filter((conversation) => conversation && conversation.id && Array.isArray(conversation.messages))
-          .map((conversation) => ({
-            id: String(conversation.id),
-            title: String(conversation.title || "Nouvelle conversation"),
-            messages: conversation.messages
-              .filter((message) => message && ["user", "assistant"].includes(message.role))
-              .map((message) => ({
-                role: message.role,
-                content: String(message.content ?? ""),
-                ...(message.mediaId ? { mediaId: String(message.mediaId) } : {}),
-                ...(message.mediaType ? { mediaType: String(message.mediaType) } : {}),
-                ...(message.mediaLabel ? { mediaLabel: String(message.mediaLabel) } : {})
-              }))
-          }));
-      } catch (error) {
-        conversations = [];
-        showToast("L’historique n’a pas pu être lu.");
-      }
-
-      const savedActiveId = localStorage.getItem(ACTIVE_KEY);
-      activeConversationId = conversations.some((c) => c.id === savedActiveId)
-        ? savedActiveId
-        : (conversations[0]?.id || null);
-      renderHistory();
-    }
-
-    function createConversation() {
-      const conversation = {
-        id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
-        title: "Nouvelle conversation",
-        messages: []
-      };
-      conversations.unshift(conversation);
-      activeConversationId = conversation.id;
-      saveConversations();
-      renderChat();
-      renderHistory();
-      $("#sidebar").classList.remove("open");
-      promptEl.focus();
-    }
-
-    function renderHistory() {
-      const history = $("#history");
-      history.replaceChildren();
-
-      conversations.forEach((conversation) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "history-item" + (conversation.id === activeConversationId ? " active" : "");
-        button.textContent = "◦  " + conversation.title;
-        button.title = conversation.title;
-        button.addEventListener("click", () => {
-          activeConversationId = conversation.id;
-          saveConversations();
-          renderChat();
-          renderHistory();
-          $("#sidebar").classList.remove("open");
-        });
-        history.appendChild(button);
-      });
-    }
-
-    function renderChat() {
-      messagesEl.replaceChildren();
-      const conversation = getActiveConversation();
-      welcomeEl.style.display = conversation && conversation.messages.length ? "none" : "block";
-      if (!conversation) return;
-      conversation.messages.forEach((message) => {
-        addMessage(message.role, message.content, false);
-        if (message.mediaId) renderSavedMedia(message);
-      });
-      scrollToBottom();
-    }
-
-    function addMessage(role, content, shouldScroll = true) {
-      welcomeEl.style.display = "none";
-      const row = document.createElement("div");
-      row.className = "message " + role;
-
-      const avatar = document.createElement("div");
-      avatar.className = "avatar";
-      avatar.textContent = role === "user" ? "M" : "✦";
-      avatar.setAttribute("aria-hidden", "true");
-
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = content;
-
-      row.append(avatar, bubble);
-      messagesEl.appendChild(row);
-      if (shouldScroll) scrollToBottom();
-      return bubble;
-    }
-
-    function addTypingIndicator() {
-      const bubble = addMessage("assistant", "", true);
-      bubble.classList.add("typing");
-      bubble.setAttribute("aria-label", "ASTRA réfléchit");
-      for (let i = 0; i < 3; i++) {
-        const dot = document.createElement("span");
-        bubble.appendChild(dot);
-      }
-      return bubble;
-    }
-
-    function scrollToBottom() {
-      $("#chatScroll").scrollTop = $("#chatScroll").scrollHeight;
-    }
-
-    function setBusy(value) {
-      busy = value;
-      $("#sendBtn").disabled = value;
-      $("#sendBtn").textContent = value ? "…" : "↑";
-      promptEl.disabled = value;
-      document.querySelectorAll(".tool-btn").forEach(button => button.disabled = value);
-      $("#attachBtn").disabled = value;
-    }
-
-    function setMode(mode) {
-      currentMode = mode;
-      document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
-      const hints = {
-        chat: "Discussion normale · tu peux aussi joindre une image ou une vidéo",
-        image: "Décris l’image à créer, ou joins une image pour la faire analyser",
-        video: "Décris ta scène ou ton histoire pour créer une courte vidéo"
-      };
-      $("#modeHint").textContent = hints[mode];
-      promptEl.placeholder = mode === "video" ? "Décris la vidéo ou l’histoire à créer…" : mode === "image" ? "Décris l’image à créer ou pose une question sur ta photo…" : "Écris ton message à ASTRA...";
-    }
-
-    async function uploadForAI(file) {
-      if (!window.puter?.fs?.upload || !window.puter?.fs?.getReadURL) throw new Error("Le stockage Puter n’est pas disponible.");
-      const uploaded = await puter.fs.upload([file], "astra_uploads", { createMissingParents: true, dedupeName: true });
-      const item = Array.isArray(uploaded) ? uploaded[0] : uploaded;
-      return await puter.fs.getReadURL(item.path, "1h");
-    }
-
-    async function renderSavedMedia(message) {
-      try {
-        const blob = await getMediaBlob(message.mediaId);
-        if (!blob) return;
-        const media = document.createElement("img");
-        media.src = URL.createObjectURL(blob);
-        media.alt = message.mediaLabel || "Image générée par ASTRA";
-        addMediaElement(media, message.mediaLabel || "🖼️ Image générée");
-      } catch (error) {
-        console.warn("Impossible de restaurer le média enregistré", error);
-      }
-    }
-
-    async function saveGeneratedImage(image, conversation) {
-      const source = image?.currentSrc || image?.src;
-      if (!source) throw new Error("ASTRA a créé l’image, mais son fichier n’est pas accessible pour l’enregistrement.");
-      const response = await fetch(source);
-      if (!response.ok) throw new Error("Impossible de récupérer le fichier image généré.");
-      const blob = await response.blob();
-      if (!blob.type.startsWith("image/")) throw new Error("Le fichier généré n’est pas une image valide.");
-      const mediaId = "astra-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-      await saveMediaBlob(mediaId, blob);
-      const message = { role: "assistant", content: "Voici l’image créée par ASTRA.", mediaId, mediaType: "image", mediaLabel: "🖼️ Image générée" };
-      conversation.messages.push(message);
-      saveConversations();
-      const restored = document.createElement("img");
-      restored.src = URL.createObjectURL(blob);
-      restored.alt = "Image générée par ASTRA";
-      addMediaElement(restored, message.mediaLabel);
-    }
-
-    function addMediaElement(element, label) {
-      const row = document.createElement("div");
-      row.className = "message assistant";
-      const avatar = document.createElement("div"); avatar.className = "avatar"; avatar.textContent = "✦";
-      const content = document.createElement("div"); content.className = "bubble";
-      const caption = document.createElement("div"); caption.textContent = label; caption.style.marginBottom = "8px"; caption.style.color = "#9fc8e6";
-      element.style.display = "block"; element.style.maxWidth = "100%"; element.style.maxHeight = "420px"; element.style.borderRadius = "14px";
-      content.append(caption, element); row.append(avatar, content); messagesEl.appendChild(row); scrollToBottom();
-    }
-
-    function friendlyError(error) {
-      const code = error?.code || "";
-      if (code === "insufficient_funds") return "Le compte Puter n’a pas assez de crédits pour cette génération.";
-      if (code === "upstream_timeout") return "La génération prend trop de temps. Réessaie avec une scène plus courte.";
-      if (code === "access_denied" || code === "cannot_write_to_root") return "Puter a refusé l’emplacement d’enregistrement. Réessaie : ASTRA ne demande plus de dossier personnalisé.";
-      if (error?.errorCode === "moderation_flagged") return "Cette demande a été refusée par le filtre de sécurité. Reformule la scène.";
-      return error?.message || "Une erreur est survenue. Vérifie ta connexion et réessaie.";
-    }
-
-    function resizeInput() {
-      promptEl.style.height = "auto";
-      promptEl.style.height = Math.min(promptEl.scrollHeight, 170) + "px";
-    }
-
-    function extractAnswer(result) {
-      if (typeof result === "string") return result;
-      if (result?.message?.content) {
-        const content = result.message.content;
-        if (typeof content === "string") return content;
-        if (Array.isArray(content)) return content.map(part => part.text || "").join("");
-      }
-      if (typeof result?.text === "string") return result.text;
-      if (typeof result?.content === "string") return result.content;
-      return "";
-    }
-
-    async function sendMessage(rawText) {
-      const cleanText = String(rawText || "").trim();
-      if ((!cleanText && !selectedFile) || busy) return;
-      if (!window.puter?.ai) { showToast("Le service IA ne se charge pas. Vérifie ta connexion."); return; }
-      if (!getActiveConversation()) createConversation();
-      const conversation = getActiveConversation();
-      const file = selectedFile;
-      const mode = currentMode;
-      const visibleUserText = (cleanText || (file ? "Analyse ce fichier, s’il te plaît." : "")).trim() + (file ? `\n📎 ${file.name}` : "");
-      conversation.messages.push({ role: "user", content: visibleUserText });
-      if (conversation.messages.length === 1) conversation.title = (cleanText || file.name).slice(0, 34) + ((cleanText || file.name).length > 34 ? "…" : "");
-      saveConversations(); renderHistory(); addMessage("user", visibleUserText);
-      promptEl.value = ""; resizeInput(); selectedFile = null; $("#fileInput").value = ""; $("#fileName").hidden = true; $("#fileName").textContent = "";
-      setBusy(true);
-      const typingBubble = addTypingIndicator();
-      const finishText = (text) => {
-        typingBubble.classList.remove("typing"); typingBubble.removeAttribute("aria-label"); typingBubble.replaceChildren(); typingBubble.textContent = text;
-        conversation.messages.push({ role: "assistant", content: text }); saveConversations();
-      };
-      try {
-        let answer = "";
-        if (mode === "image" && !file) {
-          if (!cleanText) throw new Error("Décris l’image que tu souhaites créer.");
-          const image = await puter.ai.txt2img(cleanText);
-          typingBubble.remove();
-          try {
-            await saveGeneratedImage(image, conversation);
-          } catch (storageError) {
-            // Même si le stockage local échoue, l’image reste visible pour cette session.
-            addMediaElement(image, "🖼️ Image générée (non enregistrée)");
-            conversation.messages.push({ role: "assistant", content: "Voici l’image créée par ASTRA. Elle n’a pas pu être enregistrée sur cet appareil." });
-            saveConversations();
-            showToast("Image affichée, mais sa sauvegarde a échoué.");
-          }
-          return;
-        }
-        if (mode === "video" && !file) {
-          if (!cleanText) throw new Error("Décris la scène ou l’histoire de ta vidéo.");
-          const video = await puter.ai.txt2vid(cleanText, { seconds: 5 });
-          finishText("🎬 Ta vidéo est prête ! Tu peux la regarder ci-dessous.");
-          addMediaElement(video, "🎬 Vidéo générée");
-          return;
-        }
-
-        let mediaUrl = null;
-        if (file) {
-          const isImage = file.type.startsWith("image/");
-          const isVideo = file.type.startsWith("video/");
-          if (!isImage && !isVideo) throw new Error("Format non pris en charge. Choisis une image ou une vidéo.");
-          if (file.size > 30 * 1024 * 1024) throw new Error("Le fichier est trop volumineux. Choisis un fichier de moins de 30 Mo.");
-          mediaUrl = await uploadForAI(file);
-          if (mode === "video" && isImage) {
-            const video = await puter.ai.txt2vid(cleanText || "Anime cette image avec un mouvement naturel et cinématographique.", { input_reference: mediaUrl, seconds: 5 });
-            finishText("🎬 J’ai animé ton image. Voici la vidéo !"); addMediaElement(video, "🎬 Vidéo créée à partir de ta photo"); return;
-          }
-          if (mode === "video" && isVideo) {
-            const video = await puter.ai.txt2vid(cleanText || "Améliore cette vidéo avec un rendu cinématographique.", { inputVideo: mediaUrl, model: "gemini-omni-1.1-flash" });
-            finishText("🎬 Voici la vidéo modifiée."); addMediaElement(video, "🎬 Vidéo modifiée"); return;
-          }
-          const question = cleanText || (isImage ? "Décris cette image avec précision." : "Décris ce qui se passe dans cette vidéo.");
-          const result = await puter.ai.chat(question, mediaUrl);
-          answer = extractAnswer(result).trim();
+        await saveBlob(mediaId,file);
+        if(file.type.startsWith("image/")) {
+          // L’image sera transmise directement à Puter pour analyse visuelle.
         } else {
-          const systemMessage = { role: "system", content: "Tu es ASTRA, un assistant IA utile, précis, honnête et respectueux. Réponds principalement en français. Garde le contexte de cette conversation, aide à développer des histoires originales et transforme les idées créatives en descriptions visuelles claires. Distingue les faits des incertitudes et n’invente jamais une information." };
-          const history = [systemMessage, ...conversation.messages.map(message => ({ role: message.role, content: message.content }))];
-          const result = await puter.ai.chat(history);
-          answer = extractAnswer(result).trim();
+          documentText=await readDocument(file);
+          if(documentText===null)throw new Error("Format non pris en charge. Utilise une image, un PDF, un DOCX ou un TXT.");
+          if(!documentText.trim())throw new Error("Aucun texte lisible trouvé dans ce document.");
         }
-        finishText(answer || "Je n’ai pas reçu de réponse exploitable. Essaie encore.");
-      } catch (error) {
-        finishText("Je n’ai pas pu terminer cette demande : " + friendlyError(error));
-        showToast("ASTRA a rencontré un problème.");
-      } finally {
-        setBusy(false); promptEl.focus(); scrollToBottom();
-      }
+      } catch(e) {toast(e.message||"Impossible de lire ce fichier.");return;}
     }
-
-    $("#chatForm").addEventListener("submit", (event) => {
-      event.preventDefault();
-      sendMessage(promptEl.value);
-    });
-
-    promptEl.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        $("#chatForm").requestSubmit();
-      }
-    });
-    promptEl.addEventListener("input", resizeInput);
-
-    $("#newChat").addEventListener("click", createConversation);
-    $("#menuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-    document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
-    $("#attachBtn").addEventListener("click", () => $("#fileInput").click());
-    $("#fileInput").addEventListener("change", event => {
-      selectedFile = event.target.files?.[0] || null;
-      const label = $("#fileName");
-      label.hidden = !selectedFile;
-      label.textContent = selectedFile ? `📎 ${selectedFile.name} · ${(selectedFile.size / 1024 / 1024).toFixed(1)} Mo` : "";
-      if (selectedFile && currentMode === "chat") setMode(selectedFile.type.startsWith("video/") ? "chat" : "chat");
-    });
-
-    document.querySelectorAll(".suggestion").forEach((button) => {
-      button.addEventListener("click", () => sendMessage(button.dataset.prompt));
-    });
-
-    loadConversations();
-    if (activeConversationId) {
-      renderChat();
-    } else {
-      createConversation();
+    const userContent=text||(file.type.startsWith("image/")?"Analyse cette image et décris ce que tu observes.":"Lis ce document et résume son contenu.");
+    const userMessage={role:"user",content:userContent,...(mediaId?{mediaId,mediaType,mediaLabel}:{})};
+    c.messages.push(userMessage);
+    if(c.title==="Nouvelle conversation")c.title=(text||file.name).slice(0,38);
+    saveConversations();renderHistory();
+    addMessage("user",userContent);
+    if(mediaId) {
+      const row=document.createElement("div");row.className="message user";
+      const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="M";
+      const bubble=document.createElement("div");bubble.className="bubble";
+      if(mediaType.startsWith("image/")){const img=document.createElement("img");img.className="message-image";img.alt=mediaLabel;img.src=URL.createObjectURL(file);bubble.appendChild(img);}
+      else bubble.textContent="📎 "+mediaLabel;
+      row.append(avatar,bubble);messagesEl.appendChild(row);scrollBottom();
     }
-  </script>
+    promptEl.value="";resizeInput();selectedFile=null;$("#fileInput").value="";$("#fileName").hidden=true;$("#fileName").textContent="";
+    setBusy(true);typingIndicator();
+    try {
+      if(!window.puter?.ai?.chat)throw new Error("Le service IA Puter n’est pas chargé. Vérifie ta connexion puis actualise la page.");
+      const history=c.messages.slice(-12).filter(m=>m!==userMessage).map(m=>({role:m.role,content:m.content}));
+      const historyText=history.map(m=>(m.role==="user"?"Utilisateur":"ASTRA")+": "+m.content).join("\n\n");
+      let fullPrompt=(historyText? "Contexte de la conversation :\n"+historyText+"\n\n":"")+"Utilisateur : "+userContent;
+      if(documentText)fullPrompt+="\n\nContenu extrait du document (« "+mediaLabel+" ») :\n"+documentText.slice(0,45000);
+      fullPrompt+="\n\nRéponds en français sauf si l’utilisateur demande une autre langue. Sois clair, utile et honnête.";
+      const imageFile=file&&file.type.startsWith("image/")?file:null;
+      const options={model:"gpt-4o"};
+      const result=await puter.ai.chat(fullPrompt,imageFile,false,options);
+      const answer=extractText(result);
+      removeTyping();addMessage("assistant",answer);
+      c.messages.push({role:"assistant",content:answer});lastAssistantText=answer;saveConversations();
+    } catch(e) {
+      removeTyping();const message="Une erreur est survenue : "+(e?.message||String(e))+"\nVérifie ta connexion et ton compte Puter, puis réessaie.";
+      addMessage("assistant",message);c.messages.push({role:"assistant",content:message});saveConversations();
+    } finally {setBusy(false);promptEl.focus();}
+  }
+  promptEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chatForm").requestSubmit();}});
+  promptEl.addEventListener("input",resizeInput);
+  $("#chatForm").addEventListener("submit",e=>{e.preventDefault();sendMessage();});
+  $("#newChat").addEventListener("click",createConversation);
+  $("#menuBtn").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+  document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+  $("#attachBtn").addEventListener("click",()=>$("#fileInput").click());
+  $("#fileInput").addEventListener("change",e=>{
+    selectedFile=e.target.files?.[0]||null;const label=$("#fileName");
+    label.hidden=!selectedFile;label.textContent=selectedFile?"📎 "+selectedFile.name+" · "+(selectedFile.size/1024/1024).toFixed(1)+" Mo":"";
+    if(selectedFile&&selectedFile.type.startsWith("image/"))setMode("photo");
+  });
+  document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>sendMessage(b.dataset.prompt)));
+  $("#voiceBtn").addEventListener("click",()=>{
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){toast("La dictée vocale n’est pas prise en charge par ce navigateur.");return;}
+    const recognition=new SpeechRecognition();recognition.lang="fr-FR";recognition.interimResults=false;
+    recognition.onresult=e=>{promptEl.value+=(promptEl.value?" ":"")+e.results[0][0].transcript;resizeInput();promptEl.focus();};
+    recognition.onerror=()=>toast("La dictée vocale n’a pas fonctionné. Vérifie l’autorisation du micro.");
+    recognition.start();toast("Je t’écoute… Autorise le micro si le navigateur le demande.");
+  });
+  $("#speakBtn").addEventListener("click",()=>{
+    if(!lastAssistantText){toast("ASTRA n’a pas encore donné de réponse à lire.");return;}
+    if(!("speechSynthesis" in window)){toast("La lecture vocale n’est pas disponible sur ce navigateur.");return;}
+    speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(lastAssistantText);utterance.lang="fr-FR";speechSynthesis.speak(utterance);
+  });
+  loadConversations();if(activeConversationId)renderChat();else createConversation();
+})();
+</script>
 </body>
 </html>
