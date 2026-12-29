@@ -258,7 +258,8 @@ saveConversations();
     loading.textContent =
       "Une erreur est survenue. Vérifie ta connexion ou ton accès Puter et réessaie.";
 
-    messages.pop();
+    conversation.messages.pop();
+saveConversations();
     status.textContent = "Erreur de connexion";
 
     console.error(error);
