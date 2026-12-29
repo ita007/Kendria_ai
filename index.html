@@ -288,6 +288,41 @@
       }
     }
 
+    // Les fichiers image sont conservés dans IndexedDB (pas dans localStorage),
+    // afin de ne pas dépasser la limite de stockage de l’historique.
+    const MEDIA_DB_NAME = "astra_media_db";
+    const MEDIA_STORE_NAME = "generated_media";
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("IndexedDB indisponible"));
+        const request = indexedDB.open(MEDIA_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) db.createObjectStore(MEDIA_STORE_NAME);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    async function saveMediaBlob(id, blob) {
+      const db = await openMediaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE_NAME, "readwrite");
+        tx.objectStore(MEDIA_STORE_NAME).put(blob, id);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+    }
+    async function getMediaBlob(id) {
+      const db = await openMediaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE_NAME, "readonly");
+        const request = tx.objectStore(MEDIA_STORE_NAME).get(id);
+        request.onsuccess = () => { const value = request.result || null; db.close(); resolve(value); };
+        request.onerror = () => { db.close(); reject(request.error); };
+      });
+    }
+
     function loadConversations() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -303,7 +338,13 @@
             title: String(conversation.title || "Nouvelle conversation"),
             messages: conversation.messages
               .filter((message) => message && ["user", "assistant"].includes(message.role))
-              .map((message) => ({ role: message.role, content: String(message.content ?? "") }))
+              .map((message) => ({
+                role: message.role,
+                content: String(message.content ?? ""),
+                ...(message.mediaId ? { mediaId: String(message.mediaId) } : {}),
+                ...(message.mediaType ? { mediaType: String(message.mediaType) } : {}),
+                ...(message.mediaLabel ? { mediaLabel: String(message.mediaLabel) } : {})
+              }))
           }));
       } catch (error) {
         conversations = [];
@@ -358,7 +399,10 @@
       const conversation = getActiveConversation();
       welcomeEl.style.display = conversation && conversation.messages.length ? "none" : "block";
       if (!conversation) return;
-      conversation.messages.forEach((message) => addMessage(message.role, message.content, false));
+      conversation.messages.forEach((message) => {
+        addMessage(message.role, message.content, false);
+        if (message.mediaId) renderSavedMedia(message);
+      });
       scrollToBottom();
     }
 
@@ -425,6 +469,37 @@
       return await puter.fs.getReadURL(item.path, "1h");
     }
 
+    async function renderSavedMedia(message) {
+      try {
+        const blob = await getMediaBlob(message.mediaId);
+        if (!blob) return;
+        const media = document.createElement("img");
+        media.src = URL.createObjectURL(blob);
+        media.alt = message.mediaLabel || "Image générée par ASTRA";
+        addMediaElement(media, message.mediaLabel || "🖼️ Image générée");
+      } catch (error) {
+        console.warn("Impossible de restaurer le média enregistré", error);
+      }
+    }
+
+    async function saveGeneratedImage(image, conversation) {
+      const source = image?.currentSrc || image?.src;
+      if (!source) throw new Error("ASTRA a créé l’image, mais son fichier n’est pas accessible pour l’enregistrement.");
+      const response = await fetch(source);
+      if (!response.ok) throw new Error("Impossible de récupérer le fichier image généré.");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) throw new Error("Le fichier généré n’est pas une image valide.");
+      const mediaId = "astra-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+      await saveMediaBlob(mediaId, blob);
+      const message = { role: "assistant", content: "Voici l’image créée par ASTRA.", mediaId, mediaType: "image", mediaLabel: "🖼️ Image générée" };
+      conversation.messages.push(message);
+      saveConversations();
+      const restored = document.createElement("img");
+      restored.src = URL.createObjectURL(blob);
+      restored.alt = "Image générée par ASTRA";
+      addMediaElement(restored, message.mediaLabel);
+    }
+
     function addMediaElement(element, label) {
       const row = document.createElement("div");
       row.className = "message assistant";
@@ -485,8 +560,16 @@
         if (mode === "image" && !file) {
           if (!cleanText) throw new Error("Décris l’image que tu souhaites créer.");
           const image = await puter.ai.txt2img(cleanText);
-          finishText("Voici l’image créée par ASTRA. Elle s’affiche ci-dessous.");
-          addMediaElement(image, "🖼️ Image générée");
+          typingBubble.remove();
+          try {
+            await saveGeneratedImage(image, conversation);
+          } catch (storageError) {
+            // Même si le stockage local échoue, l’image reste visible pour cette session.
+            addMediaElement(image, "🖼️ Image générée (non enregistrée)");
+            conversation.messages.push({ role: "assistant", content: "Voici l’image créée par ASTRA. Elle n’a pas pu être enregistrée sur cet appareil." });
+            saveConversations();
+            showToast("Image affichée, mais sa sauvegarde a échoué.");
+          }
           return;
         }
         if (mode === "video" && !file) {
