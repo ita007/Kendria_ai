@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use KENDRICIA AI, please cite this project."
+title: "KENDRICIA AI"
+type: software
+authors:
+
+- family-names: "ita007"
+  version: 0.1.0
+  date-released: 2026-12-30
+  repository-code: "https://github.com/ita007/Kendria_ai"
+  url: "https://ita007.github.io/Kendria_ai/"
+  license: MIT
