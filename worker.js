@@ -1,4 +1,5 @@
 
+// ASTRA AI - Cloudflare Worker
 
 const ALLOWED_ORIGIN = "https://ita007.github.io";
 const MODEL = "gemini-3.8-flash";
@@ -37,7 +38,10 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ status: "ok", service: "ASTRA AI" });
+      return json({
+        status: "ok",
+        service: "ASTRA AI"
+      });
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/chat") {
@@ -76,9 +80,10 @@ export default {
 
       if (body.image) {
         const image = body.image;
-        const lastUser = [...contents].reverse().find(
-          item => item.role === "user"
-        );
+
+        const lastUser = [...contents]
+          .reverse()
+          .find(item => item.role === "user");
 
         if (
           !lastUser ||
@@ -123,9 +128,10 @@ export default {
         }, response.status);
       }
 
-      const reply = result.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "";
+      const reply =
+        result.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("") || "";
 
       if (!reply) {
         return json({ error: "Empty AI response" }, 502);
